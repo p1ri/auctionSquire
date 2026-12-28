@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Best deal**: the upgrade list marks the one item with the most upgrade % for each gold paid over its
+  vendor price (or disenchant value, with Disenchant on).
 - **Enchants**: a new view lists your worn gear without an enchant and the best enchant for each, by your
   spec's stat weights, within a max cost for the materials you set. Click an item for all its enchants.
   Material prices come from Auctionator or TradeSkillMaster, or press Check prices to look them up on the

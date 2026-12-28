@@ -124,6 +124,10 @@ Bump `## Version` in the `.toc` with the tag.
   gear; a slot with an upgrade glows green with its gain beside it (rings and trinkets: on the weaker
   one). Click a slot to list its upgrades, right-click to search only it. Missing atlases fall back to
   plain dark textures, and the character model is skipped if `DressUpModel` can't be made.
+- **Best deal** (user's request, 2026-12-29): in the upgrade list shown, the one upgrade with the most
+  upgrade % per copper paid over its base price (`S.BestDeal`; base = vendor price, or disenchant value with
+  Disenchant on, as in `S.BasePrice`) gets a gold tint, a star and "Best deal". At or below the base price
+  counts as 1 copper over. Empty-slot upgrades (no %) are left out.
 - **Enchants view** (user's request, 2026-12-29): the 2nd view button. Lists worn items with no enchant (the
   link's 2nd number is 0) and, per item, the best enchant your spec values (`S.Score` of its stats; weapon
   damage per hit / the worn weapon's tooltip speed = DPS) whose materials cost at most `db.enchantMax` (copper,

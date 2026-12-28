@@ -152,6 +152,15 @@ eq(doll[1].badge.text,"+100%") eq(doll[1].glow.shown,true) eq(doll[1].icon.textu
 eq(doll[12].badge.text,"new") eq(doll[11].badge.text,"") eq(doll[11].glow.shown,false)
 eq(doll[4].key,nil) eq(doll[4].badge.text,"") eq(doll[19].key,nil) eq(doll[17].key,"OFFHAND")
 for _,b in pairs(doll) do b.scripts.OnEnter(b) end
+-- best deal: most upgrade % per copper over the base price (vendor, or disenchant value with that on); at or below it counts as 1c
+local function U(pct,price,vendor,de) return {percent=pct,item={price=price,vendor=vendor,de=de}} end
+local a,b,c,d=U(50,1100,100),U(20,150,100),U(nil,1,0),U(10,90,100) -- 50%/1000c, 20%/50c, empty slot, 10% under vendor
+eq(S.BestDeal({a,b,c}),b) eq(S.BestDeal({a,b,c,d}),d) eq(S.BestDeal({c}),nil) eq(S.BestDeal({}),nil)
+local e=U(20,400,100,390) eq(S.BestDeal({b,e}),b) S.db.disenchant=true eq(S.BestDeal({b,e}),e) S.db.disenchant=false -- 20%/10c with disenchant on
+-- the list marks exactly that one row
+S.Refresh() local deals,want=0,S.BestDeal(S.Upgrades()) assert(want)
+for _,f in ipairs(FRAMES) do if f.up and f.shown and f.deal then deals=deals+1 eq(f.up.item,want.item) assert(f.gain.text:find("Best deal")) eq(f.dealTint.shown,true) f.scripts.OnEnter(f) end end
+eq(deals,1)
 -- click a slot to list its upgrades, again to go back; right-click searches just that slot; shirt does nothing
 doll[1].scripts.OnClick(doll[1],"LeftButton") eq(W.listTitle.text,"Head upgrades") eq(W.allSlots.shown,true)
 eq(doll[1].chosen.shown,true) eq(doll[2].chosen.shown,false) eq(W.scan.text,"Scan Head")

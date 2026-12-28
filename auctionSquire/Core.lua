@@ -545,6 +545,21 @@ function S.SpecUses(slotKey, loc)
     return slotKey ~= "MAINHAND" or loc == "INVTYPE_2HWEAPON"
 end
 
+-- The best deal in a list of upgrades: the most upgrade % for each copper paid over the item's base price (its
+-- vendor price, or its disenchant value with that setting on). Paying no more than the base price counts as 1 copper,
+-- so such an item wins unless another one also does and gains more. Upgrades for an empty slot have no %, so they
+-- are left out. nil when none qualifies.
+function S.BestDeal(list)
+    local best, bestRatio
+    for _, up in ipairs(list) do
+        if up.percent then
+            local ratio = up.percent / math.max(up.item.price - S.BasePrice(up.item), 1)
+            if not bestRatio or ratio > bestRatio then best, bestRatio = up, ratio end
+        end
+    end
+    return best
+end
+
 -- Upgrades for a slot (or the best one per slot when slotKey is nil), using items already found.
 function S.Upgrades(slotKey)
     local db, out = S.db, {}

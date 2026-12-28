@@ -326,10 +326,13 @@ end
 ---------------------------------------------------------------------------
 -- Upgrade list
 ---------------------------------------------------------------------------
-local function paintRow(row, up)
-    row.up = up
+-- deal: this row is the list's best deal (S.BestDeal)
+local DEAL_ICON = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12|t"
+local function paintRow(row, up, deal)
+    row.up, row.deal = up, deal
     row:SetShown(up ~= nil)
     if not up then return end
+    row.dealTint:SetShown(deal)
     local item = up.item
     local color = ITEM_QUALITY_COLORS[item.quality or 1] or ITEM_QUALITY_COLORS[1]
     row.icon:SetTexture(item.icon)
@@ -337,7 +340,7 @@ local function paintRow(row, up)
     row.name:SetText(color.hex .. item.name .. "|r" .. (item.special and " *" or ""))
     local need = item.minLevel or 0
     row.slot:SetText(up.slot.label .. (need > UnitLevel("player") and (" |cffff8040(level " .. need .. ")|r") or ""))
-    row.gain:SetText(gainText(up))
+    row.gain:SetText(gainText(up) .. (deal and ("  " .. DEAL_ICON .. " |cffffd100Best deal|r") or ""))
     row.price:SetText(GetMoneyString(item.price))
 end
 
@@ -367,6 +370,10 @@ local function buildRow(list, i)
     row.price = label(row)
     row.price:SetPoint("BOTTOMRIGHT", -4, 5)
     row.price:SetJustifyH("RIGHT")
+    row.dealTint = row:CreateTexture(nil, "BACKGROUND", nil, 1) -- a gold glow behind the best deal
+    row.dealTint:SetAllPoints()
+    row.dealTint:SetColorTexture(1, 0.82, 0, 0.12)
+    row.dealTint:Hide()
     row:SetScript("OnEnter", function()
         local item = row.up.item
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
@@ -377,6 +384,10 @@ local function buildRow(list, i)
         local limit = S.PriceLimit(item)
         if limit then GameTooltip:AddLine("Your price limit for it: " .. GetMoneyString(limit), 1, 1, 1) end
         if item.special then GameTooltip:AddLine("* Has an effect that is not part of the score.", 1, 0.8, 0, true) end
+        if row.deal then
+            GameTooltip:AddLine(DEAL_ICON .. " Best deal: the most upgrade % for each gold paid over its "
+                .. (S.db.disenchant and "vendor or disenchant value" or "vendor price") .. " in this list.", 1, 0.82, 0, true)
+        end
         GameTooltip:AddLine("Click to open it in the auction house.", 0.5, 0.8, 1, true)
         GameTooltip:Show()
     end)
@@ -668,7 +679,8 @@ function S.Refresh()
     win.listTitle:SetText(selected and (S.SLOT[selected].label .. " upgrades") or "Best upgrade per slot")
     win.allSlots:SetShown(selected ~= nil)
     offset = math.max(0, math.min(offset, #list - ROWS))
-    for i = 1, ROWS do paintRow(rows[i], list[i + offset]) end
+    local deal = S.BestDeal(list)
+    for i = 1, ROWS do paintRow(rows[i], list[i + offset], list[i + offset] ~= nil and list[i + offset] == deal) end
     win.empty:SetShown(#list == 0 and not scanning)
     win.empty:SetText(next(S.items) == nil and "Nothing searched yet. Press Scan all slots, or right-click a slot."
         or "No upgrades found here with these settings.")
