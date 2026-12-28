@@ -16,3 +16,4 @@ ignore:
   - reports
   - research_notes
   - CLAUDE.md
+  - curseforge.md
