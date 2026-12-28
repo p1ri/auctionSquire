@@ -50,3 +50,5 @@ jobs:
         with:
           name: AuctionSquire
           path: .release/*.zip
+          include-hidden-files: true # .release is a dot folder, skipped otherwise
+          if-no-files-found: error
