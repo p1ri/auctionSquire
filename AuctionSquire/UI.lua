@@ -452,7 +452,8 @@ local function buildWeights(page)
     for i, spec in ipairs(S.SPECS[S.class]) do
         local b = button(page, spec[1], 100, function() S.db.spec = i S.Refresh() end)
         b:SetPoint("TOPLEFT", 56 + (i - 1) * 104, -10)
-        specButtons[i] = b
+        b.spec = i
+        specButtons[#specButtons + 1] = b
     end
     button(page, "Reset", 80, function() S.ResetWeights() S.Refresh() end):SetPoint("TOPRIGHT", -10, -10)
     local hint = label(page, "Points per 1% for stats marked %, per point for the rest. Hit is valued as if you are "
@@ -514,7 +515,7 @@ function S.Refresh()
     for _, sub in ipairs(S.ArmorTypes(S.class, level)) do
         names[#names + 1] = (C_Item.GetItemSubClassInfo(Enum.ItemClass.Armor, sub))
     end
-    win.who:SetText(("Level %d %s, %s"):format(level, (UnitClass("player")), S.SPECS[S.class][S.db.spec][1]))
+    win.who:SetText(("Level %d %s"):format(level, (UnitClass("player"))))
     win.low:SetText(tostring(low))
     win.high:SetText(tostring(high))
     win.high:SetTextColor(1, high > level and 0.5 or 1, high > level and 0.25 or 1) -- orange: above your level
@@ -530,7 +531,7 @@ function S.Refresh()
     win.de:SetEnabled(S.DisenchantSource() ~= nil)
     for i, page in ipairs(pages) do page:SetShown(i == tab) end
     for i, b in ipairs(win.views) do b:SetEnabled(i ~= tab) end -- the view shown is the greyed-out one, like the spec buttons
-    for i, b in ipairs(specButtons) do b:SetEnabled(i ~= S.db.spec) end
+    for _, b in ipairs(specButtons) do b:SetEnabled(b.spec ~= S.db.spec) end -- the chosen spec is greyed out
     for _, box in ipairs(pageBoxes[tab] or {}) do if not box:HasFocus() then box.Load() end end
     win.money:SetShown(tab == 1)
     if tab == 1 and not win.money.HasFocus() then win.money.Load() end
@@ -613,9 +614,21 @@ local function build()
     label(win.money, "Above vendor price:", "GameFontNormalSmall"):SetPoint("BOTTOMLEFT", win.money, "TOPLEFT", 6, 1)
     win.money.Load()
     -- The text on the left stops before the money boxes; a long list of armor types is cut short with "..."
-    for _, fs in ipairs({ win.who, win.range }) do
-        fs:SetPoint("RIGHT", win.money, "LEFT", -12, 0)
-        fs:SetWordWrap(false)
+    win.range:SetPoint("RIGHT", win.money, "LEFT", -12, 0)
+    win.range:SetWordWrap(false)
+
+    -- After "Level 60 Shaman": one button per spec, which picks the stat weights upgrades are scored with. The same
+    -- buttons are on the Stat weights view; both show the chosen spec greyed out.
+    local last = win.who
+    for i, spec in ipairs(S.SPECS[S.class]) do
+        local b = button(win, spec[1], math.max(48, 16 + 7 * #spec[1]), function() S.db.spec = i S.Refresh() end)
+        b:SetHeight(18)
+        b:SetPoint("LEFT", last, "RIGHT", last == win.who and 10 or 2, 0)
+        b:SetMotionScriptsWhileDisabled(true)
+        tooltip(b, spec[1], "Scores upgrades with this spec's stat weights. Change the weights under Stat weights.")
+        b.spec = i
+        specButtons[#specButtons + 1] = b
+        last = b
     end
 
     -- Pages fill the middle of the panel; one shows at a time

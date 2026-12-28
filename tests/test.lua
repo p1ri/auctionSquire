@@ -137,7 +137,14 @@ MI.any:SetChecked(false) MI.any.scripts.OnClick(MI.any) eq(S.db.aboveVendor,1000
 g.text="0" s.text="50" c.text="0" g:ClearFocus() eq(S.db.aboveVendor,5000)
 -- UI: the paper doll marks each slot's best upgrade. Head: Good Helm, +100%. Rings: the empty one is the one replaced
 FIRE("AUCTION_HOUSE_SHOW") eq(TAB.selected,false) SlashCmdList.AUCTIONSQUIRE("") assert(W:IsShown()) S.StartScan() TICK(400)
-eq(W.who.text,"Level 60 Shaman, Enhancement") eq(W.listTitle.text,"Best upgrade per slot") eq(W.allSlots.shown,false)
+eq(W.who.text,"Level 60 Shaman")
+-- spec buttons beside it pick the stat weights; the chosen one is greyed out, here and on the Stat weights view
+local specs={} for _,f in ipairs(FRAMES) do if f.spec then specs[#specs+1]=f end end eq(#specs,6) -- 3 here, 3 there
+local function spec(name) for _,f in ipairs(specs) do if f.text==name then return f end end end
+eq(spec("Enhancement").enabled,false) eq(spec("Elemental").enabled,true)
+spec("Elemental").scripts.OnClick(spec("Elemental")) eq(S.db.spec,2)
+for _,f in ipairs(specs) do eq(f.enabled,f.spec~=2,f.text) end
+spec("Enhancement").scripts.OnClick(spec("Enhancement")) eq(S.db.spec,1) eq(#S.Upgrades("HEAD"),1) eq(W.listTitle.text,"Best upgrade per slot") eq(W.allSlots.shown,false)
 local doll={} for _,f in ipairs(FRAMES) do if f.badge and f.id then doll[f.id]=f end end
 eq(doll[1].badge.text,"+100%") eq(doll[1].glow.shown,true) eq(doll[1].icon.texture,"icon1") eq(doll[2].icon.texture,"empty-NeckSlot")
 eq(doll[12].badge.text,"new") eq(doll[11].badge.text,"") eq(doll[11].glow.shown,false)

@@ -164,7 +164,8 @@ Bump `## Version` in the `.toc` with the tag.
   The fix: add up worn hit and talent hit, and use the past-cap weight beyond the cap.
 - **Weights assume the sim's talents and a level 60 raid** (see "Stat weights"). Talents are not read,
   and nothing changes for levelling.
-- The spec is picked by hand, not detected.
+- The spec is picked by hand, not detected: buttons after "Level 60 Shaman" in the main view's header (one per
+  spec, 2-4) and the same ones on the Stat weights view; the chosen one is greyed out.
 
 ## Stat weights (research 2026-12-28)
 
