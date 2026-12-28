@@ -1,0 +1,12 @@
+# Local install script: has this machine's game folder path
+addonPush.sh
+
+# Python, editors, local Claude settings
+__pycache__/
+*.pyc
+.venv/
+*~
+.claude/settings.local.json
+
+# Built packages
+*.zip

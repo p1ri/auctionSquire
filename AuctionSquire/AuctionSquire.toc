@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Auction Squire
+## Notes: Fast gear upgrade search. Only asks the auction house for gear your class can wear near your level.
+## Version: 0.1.0
+## SavedVariablesPerCharacter: AuctionSquireDB
+## OptionalDeps: Auctionator, TradeSkillMaster
+
+Core.lua
+Scan.lua
+UI.lua
