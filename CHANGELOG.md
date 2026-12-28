@@ -8,6 +8,9 @@
   spec's stat weights, within a max cost for the materials you set. Click an item for all its enchants.
   Material prices come from Auctionator or TradeSkillMaster, or press Check prices to look them up on the
   auction house. Enchants your character knows are marked.
+- Enchants also lists items that enchant gear when you use them: leatherworking armor kits (Forever's
+  Mystic and Forceful ones too), engineering scopes, and blacksmithing shield spikes, spurs and weapon
+  chains, priced by the item itself.
 - The addon is now called auctionSquire. Its settings start fresh once.
 
 ## 0.1.0-alpha

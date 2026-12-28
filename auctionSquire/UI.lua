@@ -530,7 +530,9 @@ local function paintEnchantRow(row, option)
     if not option then return end
     local enchant = option.enchant
     row.icon:SetTexture(GetInventoryItemTexture("player", option.gear.id))
-    row.name:SetText(enchant.name .. (enchant.special and " *" or "") .. (option.known and "  |cff40ff40(you know it)|r" or ""))
+    local note = option.known and "  |cff40ff40(you know it)|r"
+        or enchant.item and ("  |cff999999(" .. (enchant.source or "item") .. ")|r") or ""
+    row.name:SetText(enchant.name .. (enchant.special and " *" or "") .. note)
     row.slot:SetText(option.gear.slot.label .. ": " .. S.EnchantText(enchant))
     row.gain:SetText(option.gain > 0 and (option.percent and ("+%.0f%%"):format(option.percent) or ("+%.1f"):format(option.gain)) or "")
     row.price:SetText(costText(option))
@@ -565,7 +567,11 @@ local function buildEnchantRow(page, i)
     row:SetScript("OnEnter", function()
         local option = row.option
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        GameTooltip:SetSpellByID(option.enchant.spell) -- the recipe's own tooltip, when the game knows the spell
+        if option.enchant.item then
+            GameTooltip:SetItemByID(option.enchant.item) -- an armor kit, scope and the like: the item's own tooltip
+        else
+            GameTooltip:SetSpellByID(option.enchant.spell) -- the recipe's own tooltip, when the game knows the spell
+        end
         if (GameTooltip:NumLines() or 0) == 0 then GameTooltip:SetText(option.enchant.name, 1, 1, 1) end
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine("Materials:", 1, 0.82, 0)
@@ -576,8 +582,8 @@ local function buildEnchantRow(page, i)
                 price and (GetMoneyString(price * mat[2]) .. " (" .. source .. ")") or "no price", 1, 1, 1, 1, 1, 1)
         end
         GameTooltip:AddDoubleLine("Total", costText(option), 1, 0.82, 0, 1, 1, 1)
-        GameTooltip:AddLine(option.known and "Your character knows this enchant." or "Ask an enchanter who knows it.",
-            0.5, 0.8, 1, true)
+        GameTooltip:AddLine(option.enchant.item and "Buy it and use it on the item yourself; no profession needed."
+            or option.known and "Your character knows this enchant." or "Ask an enchanter who knows it.", 0.5, 0.8, 1, true)
         if option.enchant.special then GameTooltip:AddLine("* Has an effect that is not part of the score.", 1, 0.8, 0, true) end
         if not enchSlot then GameTooltip:AddLine("Click to list every enchant for this item.", 0.5, 0.8, 1, true) end
         GameTooltip:Show()
@@ -608,7 +614,8 @@ local function buildEnchants(page)
     label(win.enchMoney, "Max cost of materials:", "GameFontNormalSmall"):SetPoint("BOTTOMLEFT", win.enchMoney, "TOPLEFT", 6, 1)
     win.enchMoney.Load()
     local hint = label(page, "Your worn gear without an enchant, and the enchants your spec values most for it. "
-        .. "Cost is the materials; anyone who knows the enchant can put it on.", "GameFontDisableSmall")
+        .. "Cost is the materials; anyone who knows the enchant can put it on. Armor kits, scopes and the like "
+        .. "you use yourself.", "GameFontDisableSmall")
     hint:SetPoint("TOPLEFT", 12, -36)
     hint:SetPoint("RIGHT", win.enchMoney, "LEFT", -12, 0)
     for i = 1, ROWS do buildEnchantRow(page, i) end

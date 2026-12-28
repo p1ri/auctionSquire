@@ -140,8 +140,13 @@ Bump `## Version` in the `.toc` with the tag.
 - **Enchant data is the client's own**: `tools/enchants.py [build]` reads the Forever build's DB2 tables from
   wago.tools (product `wowf`: SkillLineAbility 333, SpellEffect 53 -> SpellItemEnchantment, equip-spell auras,
   SpellReagents, SpellEquippedItems) and writes `EnchantData.lua`. Rerun after a Forever patch. 180 recipes
-  at 1.60.1.71619. It has a few names that look unfinished (Chest - Retricutioner, Weapon - Dismantle); all
-  are `special`, so never "best".
+  at 1.60.1.71619. Then **items that enchant gear when used** (user's request, 2026-12-29), 28 of them: ItemXItemEffect
+  -> ItemEffect spell with SpellEffect 53, from ItemSparse (named, not `[PH]`/`QA`, Bonding not 1 or 4 so they can
+  be bought). Leaves out arcanums, Zul'Gurub, Naxxramas and Argent Dawn enchants, which are bound or quest items.
+  Their row has `item` (also its only material, so Check prices and pricing work as for recipes) and `source`
+  (the profession whose recipe makes it). Never "known"; the tooltip is the item's and says to use it yourself.
+  Stat 38 (attack power, Forceful armor kits) maps to `AP`; adding it changed no recipe. The recipes include a few names that look unfinished (Chest -
+  Retricutioner, Weapon - Dismantle); all are `special`, so never "best".
 - **Preset weights are sourced** (2026-12-28), from `reports/WoW Forever stat weights by spec.md`
   (see "Stat weights" below). Off-hand weapons use their own weight `ODPS`, not half of `DPS`. Enhancement wields two-handers only
   (user, 2026-12-29): its spec has `{ twoHand = true }`, and `S.SpecUses` hides one-handers and off-hands for it

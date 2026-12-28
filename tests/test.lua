@@ -228,6 +228,17 @@ eq(#AH.keys,#S.EnchantMaterials()) local p,src=S.MaterialPrice(str.mats[1][1]) e
 assert(S.status:find("Prices of 1 enchanting materials")) best={} for _,o in ipairs(S.EnchantOptions()) do best[o.gear.id]=o end
 eq(best[9].enchant.name,"Bracer - Greater Spellpower")
 eq(S.EnchantText({stats={HEAL=8,SP=3}}),"+3 Spell damage, +8 Healing") eq(S.EnchantText({stats={AGI=4,STR=4},damage=2,special=true}),"+4 Strength, +4 Agility, +2 weapon damage, an effect not scored")
+-- items that enchant gear when used: an armor kit on gloves is its own only material, never "known", and says who makes it
+ITEMS[22]={name="Mail Gloves",loc="INVTYPE_HAND",lines={"+3 Stamina"}} WORN[10]="|Hitem:22::|h" S.ReadWorn()
+local kit for _,o in ipairs(S.EnchantOptions(10)) do if o.enchant.name=="Rugged Armor Kit" then kit=o end end
+assert(kit,"Rugged Armor Kit fits mail gloves") eq(kit.enchant.source,"Leatherworking") eq(kit.known,false)
+eq(#kit.enchant.mats,1) eq(kit.enchant.mats[1][1],kit.enchant.item) eq(kit.cost,1000) assert(kit.gain>0)
+KNOWN[kit.enchant.spell]=true eq(kit.known,false) for _,o in ipairs(S.EnchantOptions(10)) do if o.enchant.item then eq(o.known,false) end end KNOWN={}
+local mats={} for _,id in ipairs(S.EnchantMaterials()) do mats[id]=true end assert(mats[kit.enchant.item],"Check prices looks the kit up")
+-- a scope on a bow: weapon damage per hit counts as ranged weapon DPS
+ITEMS[23]={name="Bow",loc="INVTYPE_RANGED",cls=2,sub=2,lines={"x"}}
+local scope=false for _,e in ipairs(S.EnchantsFor(2,2,15)) do scope=scope or e.name=="Sniper Scope" end assert(scope)
+local noScope=true for _,e in ipairs(S.EnchantsFor(2,1,17)) do noScope=noScope and e.name~="Sniper Scope" end assert(noScope,"no scope on an axe")
 -- enchants your character knows are marked
 KNOWN[str.spell]=true eq(S.EnchantOptions(9)[1].known,true) KNOWN={}
 -- the view: Enchants button, a row per item, click one for all its enchants; the scan button checks prices there
@@ -237,8 +248,15 @@ assert(erow and erow.name.text:find("Greater Spellpower") and erow.slot.text:fin
 erow.scripts.OnClick(erow) eq(W.enchTitle.text,"Wrist enchants") eq(W.enchAll.shown,true)
 n=#AH.log W.scan.scripts.OnClick(W.scan) TICK(10) eq(#AH.log,n+1) W.enchAll.scripts.OnClick(W.enchAll) eq(W.enchTitle.text,"Best enchant per item")
 for _,f in ipairs(FRAMES) do if f.option and f.shown then f.scripts.OnEnter(f) end end
+-- the gloves' own list shows the armor kits with their profession, and their tooltip is the item's
+S.db.enchantMax=false local grow for _,f in ipairs(FRAMES) do if f.option and f.shown and f.option.gear.id==10 then grow=f end end
+local allEnchants=S.ENCHANTS S.ENCHANTS={} for _,e in ipairs(allEnchants) do if e.item then S.ENCHANTS[#S.ENCHANTS+1]=e end end
+grow.scripts.OnClick(grow) eq(W.enchTitle.text,"Hands enchants") local kitRow
+for _,f in ipairs(FRAMES) do if f.option and f.shown and f.name.text:find("Armor Kit  |cff999999%(Leatherworking%)") then kitRow=f end end
+assert(kitRow,"an armor kit row") kitRow.scripts.OnEnter(kitRow)
+S.ENCHANTS=allEnchants S.db.enchantMax=100000 W.enchAll.scripts.OnClick(W.enchAll)
 auctionSquireFrameTab1.scripts.OnClick(auctionSquireFrameTab1) assert(W.scan.text:find("^Scan "))
-WORN[9]=nil WORN[15]=nil S.ReadWorn()
+WORN[9]=nil WORN[10]=nil WORN[15]=nil S.ReadWorn()
 -- press every handler. Opening an item shows it in Blizzard's view, which puts our panel away
 for _,f in ipairs(FRAMES) do if f.up then f.scripts.OnEnter(f) f.scripts.OnClick(f) end end assert(SELECTED) assert(not W:IsShown())
 TAB.scripts.OnClick(TAB) assert(W:IsShown())

@@ -32,7 +32,8 @@ Open the auction house and click the **Squire** tab. You see your character and 
   your spec's stat weights, within the most you want to spend on materials. Prices come from Auctionator or
   TradeSkillMaster, or press **Check prices** to look every material up on the auction house in one go. Click
   an item to see all its enchants; the ones your character knows are marked. Anyone who knows an enchant can
-  put it on, so all of them are listed.
+  put it on, so all of them are listed. Armor kits, scopes, shield spikes and the like are listed too: you buy
+  and use those yourself.
 - **Sort by gain or by value**: the biggest upgrade, or the most upgrade for each gold spent.
 - **Minimum gain** setting to hide tiny upgrades, and an option to include white items.
 - Plays well with Auctionator's and TradeSkillMaster's auction house tabs.

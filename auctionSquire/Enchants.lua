@@ -1,5 +1,6 @@
 -- Enchants: which worn items lack one, which enchants fit them, what each is worth to your spec and what its
--- materials cost. The enchants and their materials are in EnchantData.lua (from the game's own data).
+-- materials cost. The enchants and their materials are in EnchantData.lua (from the game's own data): enchanting
+-- recipes, and items that enchant gear when used (armor kits, scopes, shield spikes: enchant.item, its only material).
 local _, S = ...
 
 -- The game's inventory type numbers, which the enchant data's slot masks use
@@ -77,7 +78,8 @@ local function weaponSpeed(slotId, invType)
     return invType == INVTYPE.INVTYPE_2HWEAPON and DEFAULT_SPEED.two or DEFAULT_SPEED.one
 end
 
--- What an enchant's stats are worth on that item for your spec. Weapon damage per hit counts as weapon DPS.
+-- What an enchant's stats are worth on that item for your spec. Weapon damage per hit counts as weapon DPS
+-- (S.Score counts it as ranged weapon DPS on a ranged weapon: scopes).
 local function enchantScore(enchant, slotKey, speed)
     local stats = enchant.stats
     if enchant.damage then
@@ -149,7 +151,7 @@ function S.EnchantOptions(slotId)
                 local affordable = cost == nil or db.enchantMax == false or cost <= db.enchantMax
                 if (gain > 0 or enchant.special) and affordable then
                     list[#list + 1] = { gear = gear, enchant = enchant, gain = gain, cost = cost, missing = missing,
-                        percent = gear.score > 0 and gain / gear.score * 100 or nil, known = knows(enchant.spell),
+                        percent = gear.score > 0 and gain / gear.score * 100 or nil, known = not enchant.item and knows(enchant.spell),
                         value = gain / math.max(cost or math.huge, 100) }
                 end
             end
