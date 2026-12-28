@@ -536,7 +536,7 @@ On Forever, item tooltips show percent lines ("Improves your chance to get a cri
 
 ### Inferences
 - "Camelot" appears to be the internal game-flavour name of the WoW Forever client. Three things point that way: StatLogic ships Camelot files beside the other flavours, RatingBuster special-cases interface 16000-19999 as "Forever", and UsefulPlatesAndTooltips cites `Blizzard_UIPanels_Game/Camelot/...`. No file states this outright.
-- For Auction Squire: read percent lines from the tooltip (or divide `GetItemStats` ratings: crit/14, hit/10, haste/10, expertise/10, dodge/12, parry/15, block/5). Then use per-1% weights (GearQuest, CheapUpgrades), or multiply UPT weights by the rating-per-1%. Do not mix tooltip percent and `GetItemStats` rating for the same stat. GearQuest and CheapUpgrades both treat that double count as a bug they fixed.
+- For auctionSquire: read percent lines from the tooltip (or divide `GetItemStats` ratings: crit/14, hit/10, haste/10, expertise/10, dodge/12, parry/15, block/5). Then use per-1% weights (GearQuest, CheapUpgrades), or multiply UPT weights by the rating-per-1%. Do not mix tooltip percent and `GetItemStats` rating for the same stat. GearQuest and CheapUpgrades both treat that double count as a bug they fixed.
 - Melee, ranged and spell hit/crit/haste are one pool on Forever, so a preset needs only one hit, one crit and one haste weight per spec.
 
 ### Gaps
@@ -589,7 +589,7 @@ Forever items use vanilla-style percent "Equip:" lines with unified hit and crit
 - UsefulPlatesAndTooltips scores `GetItemStats` keys (the `ITEM_MOD_*_SHORT` names in its weights). Percent effects from procs, Use and sets come from its generated `EffectData.lua`. — [Effects.lua L1-14](AddOns/UsefulPlatesAndTooltips/Modules/StatsInfo/Effects.lua); [Weights.lua](AddOns/UsefulPlatesAndTooltips/Modules/StatsInfo/Weights.lua)
 
 ### Inferences
-- A parser for Auction Squire should cover: unified "chance to hit by N%" and "critical strike by N%", the haste line, the "Dodged or Parried" expertise line, the three spell-power wordings (combined, healing-only "by up to N", and "healing done by up to N and damage done by up to N for all magical spells and effects"), "Increased Defense +N", "+N Block Value", "Restores +N mana per N sec.", and school damage lines. Decimal percents need `[%d%.]+`.
+- A parser for auctionSquire should cover: unified "chance to hit by N%" and "critical strike by N%", the haste line, the "Dodged or Parried" expertise line, the three spell-power wordings (combined, healing-only "by up to N", and "healing done by up to N and damage done by up to N for all magical spells and effects"), "Increased Defense +N", "+N Block Value", "Restores +N mana per N sec.", and school damage lines. Decimal percents need `[%d%.]+`.
 - I did not find the item haste line ("increases your attack speed and casting speed by %s%") or the item form of the expertise line ("reduces chance to be dodged or parried by %s%") in StatLogic's enUS Camelot locale. RatingBuster may therefore not break those down. I did not check this in game.
 
 ### Gaps
@@ -765,7 +765,7 @@ Two installed addons turn the player's own learned talents into stat effects. Ch
 - The ID schemes differ: CheapUpgrades uses definition IDs (Careful Aim 134473), StatLogic uses node IDs (Careful Aim 105008). — same files
 
 ### Inferences
-- For Auction Squire, the Forever-correct way to read talents is the trait API: `C_SpecializationInfo.GetActiveSpecGroup()` → `GetCombatConfigIDForSpecGroup()` (or `C_ClassTalents.GetActiveConfigID()`) → `C_Traits.GetNodeInfo(configID, nodeID).activeRank` (node IDs from StatLogic). Or walk all tree nodes and match `definitionID` (IDs from CheapUpgrades). Re-read on TRAIT_CONFIG_UPDATED / TRAIT_NODE_CHANGED / PLAYER_TALENT_UPDATE / CHARACTER_POINTS_CHANGED / PLAYER_LEVEL_UP / ACTIVE_TALENT_GROUP_CHANGED. UPT reports that the combat config and the active config can disagree on Forever, so it may be safest to read both and keep the highest rank.
+- For auctionSquire, the Forever-correct way to read talents is the trait API: `C_SpecializationInfo.GetActiveSpecGroup()` → `GetCombatConfigIDForSpecGroup()` (or `C_ClassTalents.GetActiveConfigID()`) → `C_Traits.GetNodeInfo(configID, nodeID).activeRank` (node IDs from StatLogic). Or walk all tree nodes and match `definitionID` (IDs from CheapUpgrades). Re-read on TRAIT_CONFIG_UPDATED / TRAIT_NODE_CHANGED / PLAYER_TALENT_UPDATE / CHARACTER_POINTS_CHANGED / PLAYER_LEVEL_UP / ACTIVE_TALENT_GROUP_CHANGED. UPT reports that the combat config and the active config can disagree on Forever, so it may be safest to read both and keep the highest rank.
 - If weights come from a sim with a fixed reference build (CheapUpgrades, UPT), adjust them for talents the player lacks, as CheapUpgrades' TalentWeights does. Example: a BM hunter without Careful Aim should value Intellect at Int weight − 1.0 × AP weight (sim build had 5/5).
 
 ### Gaps

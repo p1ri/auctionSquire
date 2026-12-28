@@ -1,4 +1,4 @@
-# Auction Squire
+# auctionSquire
 
 ## 0.1.0-alpha
 

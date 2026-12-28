@@ -555,7 +555,7 @@ end
 -- The panel covers the auction house below its title bar, down to the strip with your gold, the same area
 -- Blizzard's own views use.
 local function build()
-    win = CreateFrame("Frame", "AuctionSquireFrame", AuctionHouseFrame)
+    win = CreateFrame("Frame", "auctionSquireFrame", AuctionHouseFrame)
     win:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPLEFT", 4, 0)
     win:SetPoint("BOTTOMRIGHT", AuctionHouseFrame, "BOTTOMRIGHT", -4, 27)
     win:SetFrameLevel(AuctionHouseFrame:GetFrameLevel() + 10)
@@ -656,7 +656,7 @@ local function build()
             if SOUNDKIT then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB) end
             S.Refresh()
         end)
-        _G["AuctionSquireFrameTab" .. i] = b
+        _G["auctionSquireFrameTab" .. i] = b
         if win.views[i + 1] then b:SetPoint("RIGHT", win.views[i + 1], "LEFT", -2, 0) else b:SetPoint("BOTTOMRIGHT", -4, 3) end
         win.views[i] = b
     end
@@ -680,7 +680,7 @@ end
 -- addons' tabs, so the tabs line up instead of lying on top of each other. Without it we make the tab ourselves, after
 -- Blizzard's Buy, Sell and Auctions, and lay the panel over Blizzard's view without ever setting the auction house's
 -- display mode (addon code that sets it taints it, see Cheap Upgrades' notes).
-local TAB_ID, TAB_TEXT, TAB_TITLE = "AuctionSquire", "Squire", "Auction Squire"
+local TAB_ID, TAB_TEXT, TAB_TITLE = "auctionSquire", "Squire", "auctionSquire"
 local lib -- LibAHTab, when it is loaded
 
 local function safe(fn, ...) if type(fn) == "function" then pcall(fn, ...) end end
@@ -722,8 +722,8 @@ local function makeTab()
     lib = nil
     local tabs = AuctionHouseFrame.Tabs or {}
     local last = tabs[#tabs] or AuctionHouseFrameAuctionsTab
-    local ok, t = pcall(CreateFrame, "Button", "AuctionSquireAHTab", AuctionHouseFrame, "AuctionHouseFrameDisplayModeTabTemplate")
-    if not (ok and t) then t = CreateFrame("Button", "AuctionSquireAHTab", AuctionHouseFrame, "UIPanelButtonTemplate") t:SetSize(80, 24) end
+    local ok, t = pcall(CreateFrame, "Button", "auctionSquireAHTab", AuctionHouseFrame, "AuctionHouseFrameDisplayModeTabTemplate")
+    if not (ok and t) then t = CreateFrame("Button", "auctionSquireAHTab", AuctionHouseFrame, "UIPanelButtonTemplate") t:SetSize(80, 24) end
     t:SetText(TAB_TEXT)
     safe(PanelTemplates_TabResize, t, 20, nil, 70)
     safe(PanelTemplates_DeselectTab, t)
@@ -766,7 +766,7 @@ SLASH_AUCTIONSQUIRE1, SLASH_AUCTIONSQUIRE2 = "/auctionsquire", "/squire"
 SlashCmdList.AUCTIONSQUIRE = function(message)
     if strtrim(message):lower() == "stats" then return printStats() end
     if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
-        return print("Auction Squire: open the auction house, then click its Squire tab.")
+        return print("auctionSquire: open the auction house, then click its Squire tab.")
     end
     attach()
     if not win:IsShown() then selectTab() end

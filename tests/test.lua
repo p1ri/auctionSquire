@@ -1,5 +1,5 @@
 local function eq(a,b,m) if a~=b then error((m or "").." got "..tostring(a).." want "..tostring(b),2) end end
-FIRE("ADDON_LOADED","AuctionSquire")
+FIRE("ADDON_LOADED","auctionSquire")
 local function subs(c,l,s) local t={} for _,f in ipairs(S.BuildFilters(c,l,s)) do t[#t+1]=f.classID.."/"..f.subClassID.."/"..tostring(f.inventoryType) end return table.concat(t," ") end
 eq(subs("SHAMAN",60,"HEAD"),"4/3/1 4/2/1 4/1/1","shaman60") eq(subs("PALADIN",30,"HEAD"),"4/3/1 4/2/1 4/1/1","pala30")
 eq(subs("PALADIN",40,"HEAD"),"4/4/1 4/3/1 4/2/1 4/1/1") eq(subs("SHAMAN",39,"HEAD"),"4/2/1 4/1/1")
@@ -75,16 +75,16 @@ SAMPLE["9:7"]="|cff|Hitem:9::7|h[Belt of the Bear]|h"
 AH.list={r(5,1),r(8,2),r(3,50),r(2,100),r(4,110,3),r(9,120,7),r(6,200),r(7,300)}
 for i=1,1200 do AH.list[#AH.list+1]=r(1,1000+i) end
 -- a disenchant addon, through Auctionator's public API. Good Helm disenchants for 300c
-DE={[2]=300} Auctionator={API={v1={GetDisenchantPriceByItemID=function(caller,id) assert(caller=="Auction Squire") return DE[id] end}}}
+DE={[2]=300} Auctionator={API={v1={GetDisenchantPriceByItemID=function(caller,id) assert(caller=="auctionSquire") return DE[id] end}}}
 -- the auction house opens on its own Buy view, with a Squire tab after its own; clicking the tab shows our panel
-FIRE("AUCTION_HOUSE_SHOW") assert(not AuctionSquireFrame:IsShown())
-local TAB=WITH_LIB and _G["LibAHFrame-1.0-AuctionSquire"] or AuctionSquireAHTab eq(TAB.text,"Squire")
-TAB.scripts.OnClick(TAB) assert(AuctionSquireFrame:IsShown()) eq(TAB.selected,true) eq(AuctionHouseFrame.title,"Auction Squire")
+FIRE("AUCTION_HOUSE_SHOW") assert(not auctionSquireFrame:IsShown())
+local TAB=WITH_LIB and _G["LibAHFrame-1.0-auctionSquire"] or auctionSquireAHTab eq(TAB.text,"Squire")
+TAB.scripts.OnClick(TAB) assert(auctionSquireFrame:IsShown()) eq(TAB.selected,true) eq(AuctionHouseFrame.title,"auctionSquire")
 if not WITH_LIB then eq(AuctionHouseFrame.Tabs[1].selected,false) eq(AuctionHouseFrame.mode,nil) end -- never sets the display mode
 -- Blizzard's Buy tab puts it away; Buy looks selected again
-AuctionHouseFrame:SetDisplayMode({"BrowseResultsFrame"}) assert(not AuctionSquireFrame:IsShown()) eq(TAB.selected,false)
+AuctionHouseFrame:SetDisplayMode({"BrowseResultsFrame"}) assert(not auctionSquireFrame:IsShown()) eq(TAB.selected,false)
 if not WITH_LIB then eq(AuctionHouseFrame.Tabs[1].selected,true) eq(AuctionHouseFrame.title,"Auction House") end
-SlashCmdList.AUCTIONSQUIRE("") assert(AuctionSquireFrame:IsShown()) eq(TAB.selected,true) -- /squire opens the tab
+SlashCmdList.AUCTIONSQUIRE("") assert(auctionSquireFrame:IsShown()) eq(TAB.selected,true) -- /squire opens the tab
 S.StartScan() eq(#AH.log,1) eq(AH.q.minLevel,50) eq(AH.q.maxLevel,60) TICK(400) assert(not S.IsScanning())
 print(S.status) eq(#AH.log,3)
 local by={} for _,u in ipairs(S.Upgrades()) do by[u.slot.key]=u print(u.slot.label,u.item.name,u.gain,u.percent,u.item.price) end
@@ -101,7 +101,7 @@ S.db.aboveVendor=false eq(#S.Upgrades("HEAD"),1) eq(#AH.log,n)
 -- no vendor price (sells for 0): the allowance alone is the limit. Late Ring costs 50c
 S.db.aboveVendor=50 eq(#S.Upgrades("FINGER"),1) S.db.aboveVendor=49 eq(#S.Upgrades("FINGER"),0) S.db.aboveVendor=5000
 -- disenchant button: base price = the higher of vendor price and disenchant value, only while it is on
-local W=AuctionSquireFrame eq(S.DisenchantSource(),"Auctionator") eq(S.items.HEAD["2:50:0"].de,300) eq(S.db.disenchant,false)
+local W=auctionSquireFrame eq(S.DisenchantSource(),"Auctionator") eq(S.items.HEAD["2:50:0"].de,300) eq(S.db.disenchant,false)
 eq(W.de.text,"Disenchant: off") eq(W.de.enabled,true) W.de.scripts.OnEnter()
 S.db.aboveVendor=39 eq(#S.Upgrades("HEAD"),0) W.de.scripts.OnClick(W.de) eq(S.db.disenchant,true) eq(W.de.text,"Disenchant: on")
 eq(#S.Upgrades("HEAD"),1) eq(S.PriceLimit(S.items.HEAD["2:50:0"]),339) eq(#AH.log,n)
@@ -125,7 +125,7 @@ S.StartScan() C_AuctionHouse.SendBrowseQuery({}) assert(not S.IsScanning()) prin
 AH.ready=false S.StartScan() TICK(1100) print(S.status) assert(not S.IsScanning()) AH.ready=true
 AH.dead=true S.StartScan() TICK(1100) print(S.status) AH.dead=nil AH.pend=nil
 AH.fail=true S.StartScan() TICK(3) print(S.status) AH.fail=nil
-S.StartScan() FIRE("AUCTION_HOUSE_CLOSED") assert(not S.IsScanning() and not AuctionSquireFrame:IsShown())
+S.StartScan() FIRE("AUCTION_HOUSE_CLOSED") assert(not S.IsScanning() and not auctionSquireFrame:IsShown())
 -- the gold, silver and copper boxes of "above vendor price": saved as copper, shown back split into coins
 local MI=W.money local g,s,c=MI.coins[1],MI.coins[2],MI.coins[3]
 eq(g.coin,"gold") eq(s.coin,"silver") eq(c.coin,"copper") eq(g.text,"0") eq(s.text,"50") eq(c.text,"0") eq(MI.any.checked,false)
@@ -161,10 +161,10 @@ TICK(400) assert(not S.IsScanning() and #AH.log>n) eq(#S.Upgrades("WAIST"),1)
 doll[4].scripts.OnClick(doll[4],"LeftButton") eq(W.listTitle.text,"Waist upgrades")
 W.allSlots.scripts.OnClick(W.allSlots) eq(W.listTitle.text,"Best upgrade per slot")
 -- the view buttons in the bottom bar switch pages; the one shown is greyed out
-eq(AuctionSquireFrameTab1.enabled,false) eq(AuctionSquireFrameTab2.enabled,true)
-AuctionSquireFrameTab2.scripts.OnClick(AuctionSquireFrameTab2) eq(AuctionSquireFrameTab2.enabled,false) eq(AuctionSquireFrameTab1.enabled,true)
-AuctionSquireFrameTab3.scripts.OnClick(AuctionSquireFrameTab3) eq(AuctionSquireFrameTab3.enabled,false) eq(W.money.shown,false) -- "above vendor price" sits on the upgrades view only
-doll[1].scripts.OnClick(doll[1],"LeftButton") eq(AuctionSquireFrameTab1.enabled,false) -- a slot click goes back to the upgrades
+eq(auctionSquireFrameTab1.enabled,false) eq(auctionSquireFrameTab2.enabled,true)
+auctionSquireFrameTab2.scripts.OnClick(auctionSquireFrameTab2) eq(auctionSquireFrameTab2.enabled,false) eq(auctionSquireFrameTab1.enabled,true)
+auctionSquireFrameTab3.scripts.OnClick(auctionSquireFrameTab3) eq(auctionSquireFrameTab3.enabled,false) eq(W.money.shown,false) -- "above vendor price" sits on the upgrades view only
+doll[1].scripts.OnClick(doll[1],"LeftButton") eq(auctionSquireFrameTab1.enabled,false) -- a slot click goes back to the upgrades
 S.db.aboveVendor=2000 S.Refresh() eq(W.money.coins[2].text,"20") S.db.aboveVendor=5000 S.Refresh() -- kept in sync
 -- item levels: +/- on the main page, shift for 5; narrowing hides items without a new search
 eq(W.low.text,"50") eq(W.high.text,"60") eq(W.highPlus.enabled,false) eq(W.lowPlus.enabled,true)

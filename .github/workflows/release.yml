@@ -2,7 +2,7 @@
 # - on main: builds the zip only, kept as a download on the workflow run (nothing is uploaded)
 # - on a tag like v0.1.0-alpha: uploads to CurseForge and makes a GitHub release.
 #   A tag with "alpha" or "beta" in it uploads as that release type, any other tag as a release.
-# Needs the repository secret CF_API_TOKEN and "## X-Curse-Project-ID" in AuctionSquire.toc.
+# Needs the repository secret CF_API_TOKEN and "## X-Curse-Project-ID" in auctionSquire.toc.
 name: Test and package
 
 on:
@@ -48,7 +48,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: AuctionSquire
+          name: auctionSquire
           path: .release/*.zip
           include-hidden-files: true # .release is a dot folder, skipped otherwise
           if-no-files-found: error

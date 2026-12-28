@@ -1,14 +1,14 @@
 # Packaging for BigWigs' packager (used by .github/workflows/release.yml).
-package-as: AuctionSquire
+package-as: auctionSquire
 
 # Written for players; without it the changelog would be the commit messages
 manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown
 
-# The addon lives in AuctionSquire/ in the repo; it becomes the zip's only folder.
+# The addon lives in auctionSquire/ in the repo; it becomes the zip's only folder.
 move-folders:
-  AuctionSquire/AuctionSquire: AuctionSquire
+  auctionSquire/auctionSquire: auctionSquire
 
 # Not part of the addon
 ignore:

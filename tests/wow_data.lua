@@ -1,4 +1,4 @@
--- Copied from Ketho/BlizzardInterfaceResources, branch forever. Only what Auction Squire uses.
+-- Copied from Ketho/BlizzardInterfaceResources, branch forever. Only what auctionSquire uses.
 Enum = {}
 Enum.ItemClass = {
 		Consumable = 0,

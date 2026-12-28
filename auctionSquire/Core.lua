@@ -511,7 +511,7 @@ end
 function S.DisenchantValue(itemID)
     local atr = Auctionator and Auctionator.API and Auctionator.API.v1
     if atr and atr.GetDisenchantPriceByItemID then
-        local ok, value = pcall(atr.GetDisenchantPriceByItemID, "Auction Squire", itemID)
+        local ok, value = pcall(atr.GetDisenchantPriceByItemID, "auctionSquire", itemID)
         if ok and type(value) == "number" and value > 0 then return value end
     end
     if TSM_API and TSM_API.GetCustomPriceValue and TSM_API.ToItemString then
@@ -579,8 +579,8 @@ end
 -- Settings
 ---------------------------------------------------------------------------
 function S.Load()
-    AuctionSquireDB = AuctionSquireDB or {}
-    local db = AuctionSquireDB
+    auctionSquireDB = auctionSquireDB or {}
+    local db = auctionSquireDB
     db.weights = db.weights or {}
     if db.weightsVersion ~= S.WEIGHTS_VERSION then -- the presets or the spec list changed
         db.weights, db.spec, db.weightsVersion = {}, 1, S.WEIGHTS_VERSION

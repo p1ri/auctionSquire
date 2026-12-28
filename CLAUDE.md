@@ -1,13 +1,14 @@
-# Auction Squire: handover
+# auctionSquire: handover
 
 WoW Forever addon that finds gear upgrades on the auction house. Written 2026-12-28 in a Claude chat.
-Shown in game as **Auction Squire**; folder and code name `AuctionSquire`. Earlier names, both on 2026-12-28:
-SlotScout (the original `slotscout-project.zip` still has it), then AH Squire (`AHSquire`).
+Shown in game, folder and code name: `auctionSquire` (renamed everywhere on 2026-12-29 at the user's request; saved settings
+moved to `auctionSquireDB`). CurseForge project 1912967 still has the slug `auction-squire`. Earlier names:
+Auction Squire / `AuctionSquire` (0.1.0-alpha on CurseForge), and on 2026-12-28 SlotScout (the original `slotscout-project.zip` still has it), then AH Squire (`AHSquire`).
 **Status: 0.1.0, never run in the real game.** It passes `tests/`, which use a simulated auction house.
 
 ## Why it exists
 
-The user found the addon Cheap Upgrades slow because it scans the whole auction house. Auction Squire asks
+The user found the addon Cheap Upgrades slow because it scans the whole auction house. auctionSquire asks
 the server only for gear the character can use.
 
 What the user asked for:
@@ -29,17 +30,17 @@ Nothing below is confirmed in game yet. Ask the user for:
 
 | Path | What it does |
 |---|---|
-| `AuctionSquire/Core.lua` | Class rules, search filters, stat reading, preset weights, scoring, settings |
-| `AuctionSquire/Scan.lua` | All auction house traffic: a state machine (send, wait, read, load) driven by OnUpdate |
-| `AuctionSquire/UI.lua` | The Squire tab in the auction house (character-window style: paper doll, upgrade list, views), slash commands, events |
+| `auctionSquire/Core.lua` | Class rules, search filters, stat reading, preset weights, scoring, settings |
+| `auctionSquire/Scan.lua` | All auction house traffic: a state machine (send, wait, read, load) driven by OnUpdate |
+| `auctionSquire/UI.lua` | The Squire tab in the auction house (character-window style: paper doll, upgrade list, views), slash commands, events |
 | `tests/` | `python3 tests/run.py` (needs `pip install lupa`). Runs twice, with and without a fake LibAHTab; prints `ALL OK` after each |
 
-Install: `./addonPush.sh` copies the `AuctionSquire` folder to `World of Warcraft/_forever_/Interface/AddOns/`
+Install: `./addonPush.sh` copies the `auctionSquire` folder to `World of Warcraft/_forever_/Interface/AddOns/`
 (`-n` dry run, `-t` tests first). After an edit, `/reload` in game; restart it if files or the `.toc` changed. Commands: `/squire` or `/auctionsquire` opens the Squire tab (the auction house must be open), `/squire stats` prints worn stats.
-Settings are per character, in `AuctionSquireDB`.
+Settings are per character, in `auctionSquireDB`.
 
 **Releases** (GitHub `p1ri/auctionSquire`, private): `.github/workflows/release.yml` runs the tests on every
-push, then BigWigs' packager (`.pkgmeta`: only the `AuctionSquire/` folder goes in the zip). On `main` it
+push, then BigWigs' packager (`.pkgmeta`: only the `auctionSquire/` folder goes in the zip). On `main` it
 only builds the zip (a download on the workflow run). An annotated tag `v*` uploads to CurseForge and
 makes a GitHub release; "alpha" or "beta" in the tag sets the release type. The packager reads interface
 16001 as the "forever" flavour. Needs the secret `CF_API_TOKEN` and `## X-Curse-Project-ID` in the `.toc`.
