@@ -1,0 +1,13 @@
+# Packaging for BigWigs' packager (used by .github/workflows/release.yml).
+package-as: AuctionSquire
+
+# The addon lives in AuctionSquire/ in the repo; it becomes the zip's only folder.
+move-folders:
+  AuctionSquire/AuctionSquire: AuctionSquire
+
+# Not part of the addon
+ignore:
+  - tests
+  - reports
+  - research_notes
+  - CLAUDE.md

@@ -38,6 +38,13 @@ Install: `./addonPush.sh` copies the `AuctionSquire` folder to `World of Warcraf
 (`-n` dry run, `-t` tests first). After an edit, `/reload` in game; restart it if files or the `.toc` changed. Commands: `/squire` or `/auctionsquire` opens the Squire tab (the auction house must be open), `/squire stats` prints worn stats.
 Settings are per character, in `AuctionSquireDB`.
 
+**Releases** (GitHub `p1ri/auctionSquire`, private): `.github/workflows/release.yml` runs the tests on every
+push, then BigWigs' packager (`.pkgmeta`: only the `AuctionSquire/` folder goes in the zip). On `main` it
+only builds the zip (a download on the workflow run). An annotated tag `v*` uploads to CurseForge and
+makes a GitHub release; "alpha" or "beta" in the tag sets the release type. The packager reads interface
+16001 as the "forever" flavour. Needs the secret `CF_API_TOKEN` and `## X-Curse-Project-ID` in the `.toc`.
+Bump `## Version` in the `.toc` with the tag.
+
 ## Client facts
 
 - WoW Forever is 1.60.1, interface **16001**, level cap 60, Lua 5.1. It runs the **modern** UI code and
