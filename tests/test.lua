@@ -4,6 +4,8 @@ local function subs(c,l,s) local t={} for _,f in ipairs(S.BuildFilters(c,l,s)) d
 eq(subs("SHAMAN",60,"HEAD"),"4/3/1 4/2/1 4/1/1","shaman60") eq(subs("PALADIN",30,"HEAD"),"4/3/1 4/2/1 4/1/1","pala30")
 eq(subs("PALADIN",40,"HEAD"),"4/4/1 4/3/1 4/2/1 4/1/1") eq(subs("SHAMAN",39,"HEAD"),"4/2/1 4/1/1")
 eq(subs("MAGE",60,"CHEST"),"4/1/5 4/1/20")
+-- no dual wield for shamans in Forever: their off-hand search is shields and held items only (rogues still get weapons)
+assert(not subs("SHAMAN",60,"OFFHAND"):find("^2/") and not subs("SHAMAN",60,"OFFHAND"):find(" 2/")) assert(subs("ROGUE",60,"OFFHAND"):find("2/"))
 local a,b=S.LevelRange(30,10) eq(a,20) eq(b,30) a,b=S.LevelRange(30,15,4) eq(a,15) eq(b,34)
 a,b=S.LevelRange(5,10,0) eq(a,1) eq(b,5) a,b=S.LevelRange(55,10,10) eq(a,45) eq(b,60) -- within 1 and the level cap
 a,b=S.LevelRange(30,-5,2) eq(a,35) eq(b,35) -- never upside down
@@ -180,6 +182,12 @@ local helm for _,f in ipairs(FRAMES) do if f.up and f.up.item.name=="Good Helm" 
 assert(helm and helm.slot.text:find("level 55"),"marked")
 S.db.above=4 eq(#S.Upgrades("HEAD"),0) -- 54 is the top now
 PLAYER.level=60 S.db.above=0 S.StartScan("HEAD") TICK(400) S.Refresh() eq(#S.Upgrades("HEAD"),1)
+-- Enhancement wields two-handers only: no one-handers, no off hand. Elemental keeps one-hander and shield
+eq(S.db.spec,1) eq(S.Weights().ODPS,nil) eq(S.SpecUses("MAINHAND","INVTYPE_2HWEAPON"),true) eq(S.SpecUses("MAINHAND","INVTYPE_WEAPON"),false)
+eq(S.SpecUses("OFFHAND","INVTYPE_SHIELD"),false) eq(S.SpecUses("HEAD","INVTYPE_HEAD"),true)
+local savedMain=WORN[16] WORN[16]=nil S.ReadWorn() eq(#S.Upgrades("OFFHAND"),0) eq(#S.Upgrades("MAINHAND"),1)
+S.db.spec=2 eq(S.SpecUses("MAINHAND","INVTYPE_WEAPON"),true) eq(S.Upgrades("OFFHAND")[1].item.name,"Shield")
+S.db.spec=1 WORN[16]=savedMain S.ReadWorn()
 -- press every handler. Opening an item shows it in Blizzard's view, which puts our panel away
 for _,f in ipairs(FRAMES) do if f.up then f.scripts.OnEnter(f) f.scripts.OnClick(f) end end assert(SELECTED) assert(not W:IsShown())
 TAB.scripts.OnClick(TAB) assert(W:IsShown())

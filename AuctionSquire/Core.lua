@@ -19,7 +19,7 @@ S.CLASSES = {
         melee = { AXE, AXE2, MACE, MACE2, SWORD, SWORD2, POLE }, ranged = {} },
     HUNTER = { armor = { Armor.Leather, Armor.Mail }, dual = 20, pole = 20,
         melee = { AXE, AXE2, SWORD, SWORD2, DAGGER, FIST, STAFF, POLE }, ranged = { BOW, GUN, XBOW, THROWN } },
-    SHAMAN = { armor = { Armor.Leather, Armor.Mail }, shield = true, relic = Armor.Totem, dual = 1,
+    SHAMAN = { armor = { Armor.Leather, Armor.Mail }, shield = true, relic = Armor.Totem, -- no dual wield in Forever (user, 2026-12-29)
         melee = { AXE, AXE2, MACE, MACE2, DAGGER, FIST, STAFF }, ranged = {} },
     ROGUE = { armor = { Armor.Leather, Armor.Leather }, dual = 10,
         melee = { AXE, MACE, SWORD, DAGGER, FIST }, ranged = { BOW, GUN, XBOW, THROWN } },
@@ -197,7 +197,8 @@ S.SPECS = {
     },
     SHAMAN = {
         { "Enhancement", { STR = 2.2, AGI = 1.54, INT = 2.21, SPI = 0.28, STA = 0.25, AP = 1, SP = 1.38, FIRE = 0.69, NATURE = 0.69,
-            HIT = 77, CRIT = 40.7, HASTE = 25.2, EXP = 50.2, ARP = 0.39, SPEN = 3.09, DPS = 14.4, ODPS = 7.2, ARMOR = 0.01 } }, -- [Mental Dexterity 3: INT about 1.1 without]
+            HIT = 77, CRIT = 40.7, HASTE = 25.2, EXP = 50.2, ARP = 0.39, SPEN = 3.09, DPS = 14.4, ARMOR = 0.01 },
+            { twoHand = true } }, -- two-handers only, nothing in the off hand. [Mental Dexterity 3: INT about 1.1 without]
         { "Elemental", { SP = 1, NATURE = 0.69, FIRE = 0.31, HIT = 11.8, CRIT = 8.5, HASTE = 12.3, SPEN = 1.81, INT = 0.4, SPI = 0.25,
             MP5 = 1, STA = 0.25, ARMOR = 0.002 } },
         { "Restoration", { HEAL = 1, INT = 0.8, SPI = 0.3, MP5 = 1.5, CRIT = 10, STA = 0.25 } },
@@ -237,7 +238,7 @@ S.SPECS = {
 }
 -- Saved weights are copies of these presets; when this number changes, saved weights and the chosen spec
 -- are reset once, so changed presets reach players.
-S.WEIGHTS_VERSION = 2
+S.WEIGHTS_VERSION = 3 -- 3: Enhancement lost its off-hand weapon weight
 
 -- The game's stat names -> ours. Two targets when one stat feeds both (spell power).
 local MOD = {
@@ -535,6 +536,15 @@ function S.PriceLimit(item)
     return above and S.BasePrice(item) + above or nil
 end
 
+-- Whether this spec would use the item in this slot. A spec marked twoHand (Enhancement) only wields two-handers:
+-- no one-handers, and nothing in the off hand.
+function S.SpecUses(slotKey, loc)
+    local rules = S.SPECS[S.class][S.db.spec][3]
+    if not (rules and rules.twoHand) then return true end
+    if slotKey == "OFFHAND" then return false end
+    return slotKey ~= "MAINHAND" or loc == "INVTYPE_2HWEAPON"
+end
+
 -- Upgrades for a slot (or the best one per slot when slotKey is nil), using items already found.
 function S.Upgrades(slotKey)
     local db, out = S.db, {}
@@ -549,7 +559,7 @@ function S.Upgrades(slotKey)
             local list = {}
             for _, item in pairs(S.items[slot.key] or {}) do
                 local base, limit = S.Baseline(slot.key, item.loc), S.PriceLimit(item)
-                if base and (not limit or item.price <= limit) and S.InLevelRange(item, low, high) then
+                if base and (not limit or item.price <= limit) and S.InLevelRange(item, low, high) and S.SpecUses(slot.key, item.loc) then
                     local gain = S.Score(item.stats, slot.key) - base
                     local percent = base > 0 and gain / base * 100 or nil
                     if gain > 0 and (not percent or percent >= db.minGain) then

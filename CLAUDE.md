@@ -122,7 +122,9 @@ Bump `## Version` in the `.toc` with the tag.
   one). Click a slot to list its upgrades, right-click to search only it. Missing atlases fall back to
   plain dark textures, and the character model is skipped if `DressUpModel` can't be made.
 - **Preset weights are sourced** (2026-12-28), from `reports/WoW Forever stat weights by spec.md`
-  (see "Stat weights" below). Off-hand weapons use their own weight `ODPS`, not half of `DPS`.
+  (see "Stat weights" below). Off-hand weapons use their own weight `ODPS`, not half of `DPS`. Enhancement wields two-handers only
+  (user, 2026-12-29): its spec has `{ twoHand = true }`, and `S.SpecUses` hides one-handers and off-hands for it
+  when results are shown, so switching spec needs no new search.
   Saved weights are copies of the presets, so `S.WEIGHTS_VERSION` resets them, and the chosen spec,
   once when the presets change. Bump it whenever `S.SPECS` changes.
 - **A search by the player or another addon stops our scan**, since both share one result list.
@@ -156,7 +158,7 @@ Bump `## Version` in the `.toc` with the tag.
   off-hand items are skipped while a two-hander is worn.
 - A one-hander is compared with a worn two-hander alone, without an off-hand to go with it.
 - Weapon types come from a class table (from a guide site), not from skills the character has trained.
-  Shaman dual wield from level 1 and druid polearms from 20 are unconfirmed there.
+  Druid polearms from 20 are unconfirmed there. Shamans can't dual wield in Forever (user, 2026-12-29).
 - "Use:", "Chance on hit:" and unknown "Equip:" effects are not scored; those items are marked `*`.
   Set bonuses are ignored with no mark.
 - **Hit has one flat weight**, its value below the cap. Past 8% (melee, ranged) or 17% (spells) against
