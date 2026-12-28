@@ -36,7 +36,9 @@ end
 
 local function send()
     ownCall = true
-    if scan.requests == 0 then
+    if scan.keys then -- a price check: every material in one request
+        C_AuctionHouse.SearchForItemKeys(scan.keys, { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } })
+    elseif scan.requests == 0 then
         C_AuctionHouse.SendBrowseQuery(scan.query)
     else
         C_AuctionHouse.RequestMoreBrowseResults()
@@ -44,6 +46,21 @@ local function send()
     ownCall = false
     scan.requests = scan.requests + 1
     scan.phase, scan.since = "wait", GetTime()
+end
+
+-- A price check's answer: the lowest price of each material on the auction house.
+local function readPrices()
+    local found = 0
+    for _, result in ipairs(C_AuctionHouse.GetBrowseResults()) do
+        if (result.minPrice or 0) > 0 and (result.totalQuantity or 0) > 0 then
+            S.matPrices[result.itemKey.itemID] = result.minPrice
+            found = found + 1
+        end
+    end
+    local text = ("Prices of %d enchanting materials from the auction house."):format(found)
+    local absent = #scan.keys - found
+    if absent > 0 then text = text .. (" %d not for sale there, priced from your addons if they know them."):format(absent) end
+    finish(text)
 end
 
 local function startReading(partial)
@@ -110,10 +127,12 @@ local function onUpdate()
         if C_AuctionHouse.IsThrottledMessageSystemReady() then
             send()
         elseif GetTime() - scan.since > ANSWER_TIMEOUT then
+            if scan.keys then return finish("The auction house is busy. Try again in a moment.") end
             if scan.requests > 0 then startReading(true) else finish("The auction house is busy. Try again in a moment.") end
         end
     elseif scan.phase == "wait" then
         if GetTime() - scan.since > ANSWER_TIMEOUT then
+            if scan.keys then return finish("The auction house did not answer.") end
             if scan.requests > 1 then startReading(true) else finish("The auction house did not answer.") end
         end
     elseif scan.phase == "read" then
@@ -141,6 +160,31 @@ local function onUpdate()
         end
         scan.cursor, scan.next = nil, GetTime() + 0.2
     end
+end
+
+-- Looks up the lowest auction house price of every material the unenchanted gear's enchants need, in one
+-- request (at most 100 items, more than any gear needs). Shares the scan's state machine and result list.
+function S.CheckMaterialPrices()
+    if scan then return end
+    if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
+        S.status = "Open the auction house first."
+        if S.Refresh then S.Refresh() end
+        return
+    end
+    local keys = {}
+    for _, itemID in ipairs(S.EnchantMaterials()) do
+        if #keys < 100 then keys[#keys + 1] = { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 } end
+    end
+    if #keys == 0 then
+        S.status = "Nothing to price: every item that can have an enchant has one."
+        if S.Refresh then S.Refresh() end
+        return
+    end
+    scan = { keys = keys, started = GetTime(), since = GetTime(), requests = 0, phase = "send" }
+    S.status = ("Checking the prices of %d materials..."):format(#keys)
+    frame:SetScript("OnUpdate", onUpdate)
+    if C_AuctionHouse.IsThrottledMessageSystemReady() then send() end
+    if S.Refresh then S.Refresh() end
 end
 
 -- slotKey nil = every slot in one query. Class and level are read fresh each time.
@@ -180,16 +224,20 @@ frame:SetScript("OnEvent", function(_, event)
     if event == "AUCTION_HOUSE_CLOSED" then return finish("Stopped: the auction house was closed.") end
     if scan.phase ~= "wait" then return end
     if event == "AUCTION_HOUSE_BROWSE_FAILURE" then
+        if scan.keys then return finish("The auction house refused the price check.") end
         if scan.requests > 1 then return startReading(true) end
         return finish("The auction house refused the search.")
     end
+    if scan.keys then return readPrices() end
     if C_AuctionHouse.HasFullBrowseResults() then return startReading() end
     scan.phase, scan.since = "send", GetTime()
 end)
 
 -- A search by the player or another addon replaces our list, so stop instead of mixing the two.
-hooksecurefunc(C_AuctionHouse, "SendBrowseQuery", function()
+local function foreignSearch()
     if scan and not ownCall and scan.phase ~= "read" and scan.phase ~= "load" then
         finish("Stopped: another search was started.")
     end
-end)
+end
+hooksecurefunc(C_AuctionHouse, "SendBrowseQuery", foreignSearch)
+if C_AuctionHouse.SearchForItemKeys then hooksecurefunc(C_AuctionHouse, "SearchForItemKeys", foreignSearch) end

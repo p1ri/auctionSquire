@@ -1,5 +1,13 @@
 # auctionSquire
 
+## Unreleased
+
+- **Enchants**: a new view lists your worn gear without an enchant and the best enchant for each, by your
+  spec's stat weights, within a max cost for the materials you set. Click an item for all its enchants.
+  Material prices come from Auctionator or TradeSkillMaster, or press Check prices to look them up on the
+  auction house. Enchants your character knows are marked.
+- The addon is now called auctionSquire. Its settings start fresh once.
+
 ## 0.1.0-alpha
 
 First alpha. Not yet tested widely in game: please report Lua errors and odd results.

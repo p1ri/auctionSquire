@@ -188,6 +188,48 @@ eq(S.SpecUses("OFFHAND","INVTYPE_SHIELD"),false) eq(S.SpecUses("HEAD","INVTYPE_H
 local savedMain=WORN[16] WORN[16]=nil S.ReadWorn() eq(#S.Upgrades("OFFHAND"),0) eq(#S.Upgrades("MAINHAND"),1)
 S.db.spec=2 eq(S.SpecUses("MAINHAND","INVTYPE_WEAPON"),true) eq(S.Upgrades("OFFHAND")[1].item.name,"Shield")
 S.db.spec=1 WORN[16]=savedMain S.ReadWorn()
+-- Enchants: worn gear without one, the enchants that fit it, valued by the spec's weights, priced by their materials
+ITEMS[20]={name="Plain Bracers",loc="INVTYPE_WRIST",lines={"+3 Stamina"}} ITEMS[21]={name="Cloak",loc="INVTYPE_CLOAK",lines={"+3 Stamina"}}
+WORN[9]="|Hitem:20::|h" WORN[15]="|Hitem:21:1883:|h" WORN[16]="|Hitem:6::|h" S.ReadWorn()
+eq(S.EnchantOf(WORN[15]),1883) eq(S.EnchantOf(WORN[9]),0) eq(S.EnchantOf("item:5"),0)
+local gear={} for _,g in ipairs(S.UnenchantedGear()) do gear[g.id]=g end
+assert(gear[9] and gear[16] and not gear[15] and not gear[1],"bracers and axe, not the enchanted cloak or the helm (no head enchants)")
+eq(gear[16].speed,3.6) for _,e in ipairs(gear[9].enchants) do assert(e.name:find("^Bracer")) end
+local twoHand=false for _,e in ipairs(gear[16].enchants) do twoHand=twoHand or e.name:find("^2H Weapon")~=nil end assert(twoHand)
+-- every material at 10 silver from Auctionator; the max cost is 10 gold by default
+MATP={} Auctionator.API.v1.GetAuctionPriceByItemID=function(caller,id) assert(caller=="auctionSquire") return MATP[id] or 1000 end
+eq(S.db.enchantMax,100000)
+local best={} for _,o in ipairs(S.EnchantOptions()) do best[o.gear.id]=o end
+eq(best[9].enchant.name,"Bracer - Greater Spellpower") -- 16 spell power x 1.38 beats 9 Strength x 2.2 and 7 Intellect x 2.21
+assert(math.abs(best[9].gain-16*1.38)<1e-9) eq(best[9].cost,S.EnchantCost(best[9].enchant)) assert(best[9].percent>0)
+local impact for _,o in ipairs(S.EnchantOptions(16)) do if o.enchant.name=="2H Weapon - Superior Impact" then impact=o end end
+assert(math.abs(impact.gain-9/3.6*14.4)<1e-9,"9 damage per hit at speed 3.6 = 2.5 weapon DPS")
+-- a lower max cost: cheaper enchants only. No limit: everything
+S.db.enchantMax=best[9].cost-1 for _,o in ipairs(S.EnchantOptions(9)) do assert(not o.cost or o.cost<=S.db.enchantMax) end
+assert(S.EnchantOptions()[1] and S.EnchantOptions(9)[1].enchant.name~="Bracer - Greater Spellpower")
+S.db.enchantMax=false assert(#S.EnchantOptions(9)>=#S.EnchantOptions()) S.db.enchantMax=100000
+-- a material without a price: that enchant has no cost, is listed after the priced ones and is never "best"
+local str=best[9].enchant MATP[str.mats[1][1]]=-1 Auctionator.API.v1.GetAuctionPriceByItemID=function(_,id) local p=MATP[id] or 1000 return p>0 and p or nil end
+local opts=S.EnchantOptions(9) local seenUnpriced=false
+for _,o in ipairs(opts) do if o.cost==nil then seenUnpriced=true else assert(not seenUnpriced,"priced first") end end
+assert(seenUnpriced) for _,o in ipairs(S.EnchantOptions()) do assert(o.cost) end
+-- Check prices: one request for every material; the auction house's price wins over Auctionator's
+n=#AH.log MATAH[str.mats[1][1]]=700 S.CheckMaterialPrices() TICK(10) assert(not S.IsScanning()) eq(AH.log[#AH.log],"keys") eq(#AH.log,n+1)
+eq(#AH.keys,#S.EnchantMaterials()) local p,src=S.MaterialPrice(str.mats[1][1]) eq(p,700) eq(src,"auction house")
+assert(S.status:find("Prices of 1 enchanting materials")) best={} for _,o in ipairs(S.EnchantOptions()) do best[o.gear.id]=o end
+eq(best[9].enchant.name,"Bracer - Greater Spellpower")
+eq(S.EnchantText({stats={HEAL=8,SP=3}}),"+3 Spell damage, +8 Healing") eq(S.EnchantText({stats={AGI=4,STR=4},damage=2,special=true}),"+4 Strength, +4 Agility, +2 weapon damage, an effect not scored")
+-- enchants your character knows are marked
+KNOWN[str.spell]=true eq(S.EnchantOptions(9)[1].known,true) KNOWN={}
+-- the view: Enchants button, a row per item, click one for all its enchants; the scan button checks prices there
+auctionSquireFrameTab2.scripts.OnClick(auctionSquireFrameTab2) eq(W.scan.text,"Check prices") eq(W.enchTitle.text,"Best enchant per item")
+local erow for _,f in ipairs(FRAMES) do if f.option and f.shown and f.option.gear.id==9 then erow=f end end
+assert(erow and erow.name.text:find("Greater Spellpower") and erow.slot.text:find("Wrist: %+16 Spell power$")) erow.scripts.OnEnter(erow)
+erow.scripts.OnClick(erow) eq(W.enchTitle.text,"Wrist enchants") eq(W.enchAll.shown,true)
+n=#AH.log W.scan.scripts.OnClick(W.scan) TICK(10) eq(#AH.log,n+1) W.enchAll.scripts.OnClick(W.enchAll) eq(W.enchTitle.text,"Best enchant per item")
+for _,f in ipairs(FRAMES) do if f.option and f.shown then f.scripts.OnEnter(f) end end
+auctionSquireFrameTab1.scripts.OnClick(auctionSquireFrameTab1) assert(W.scan.text:find("^Scan "))
+WORN[9]=nil WORN[15]=nil S.ReadWorn()
 -- press every handler. Opening an item shows it in Blizzard's view, which puts our panel away
 for _,f in ipairs(FRAMES) do if f.up then f.scripts.OnEnter(f) f.scripts.OnClick(f) end end assert(SELECTED) assert(not W:IsShown())
 TAB.scripts.OnClick(TAB) assert(W:IsShown())

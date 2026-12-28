@@ -29,9 +29,10 @@ local function mk(kind)
   function m:GetPoint() return "CENTER",nil,"CENTER",0,0 end
   function m:StartMoving() end
   function m:ClearFocus() if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end end
-  for _,n in ipairs{"SetSize","SetPoint","SetJustifyH","SetWidth","SetHeight","SetWordWrap","SetFrameStrata","SetClampedToScreen","SetMovable","EnableMouse","RegisterForDrag","StopMovingOrSizing","SetAutoFocus","SetMaxLetters","SetCursorPosition","SetHighlightTexture","SetTexture","EnableMouseWheel","SetNumeric","SetFocus","RegisterEvent","SetOwner","SetHyperlink","SetItemKey","AddLine","SetMotionScriptsWhileDisabled","SetAtlas","SetColorTexture","SetTexCoord","SetBlendMode","SetVertexColor","SetDesaturated","SetAlpha","SetAllPoints","RegisterForClicks","SetTextColor","SetID","SetTitle","SetPortraitToUnit","SetUnit","SetFacing","SetInventoryItem","SetFrameLevel","SetHitRectInsets"} do m[n]=function() end end
+  for _,n in ipairs{"SetSize","SetPoint","SetJustifyH","SetWidth","SetHeight","SetWordWrap","SetFrameStrata","SetClampedToScreen","SetMovable","EnableMouse","RegisterForDrag","StopMovingOrSizing","SetAutoFocus","SetMaxLetters","SetCursorPosition","SetHighlightTexture","SetTexture","EnableMouseWheel","SetNumeric","SetFocus","RegisterEvent","SetOwner","SetHyperlink","SetItemKey","AddLine","SetMotionScriptsWhileDisabled","SetAtlas","SetColorTexture","SetTexCoord","SetBlendMode","SetVertexColor","SetDesaturated","SetAlpha","SetAllPoints","RegisterForClicks","SetTextColor","SetID","SetTitle","SetPortraitToUnit","SetUnit","SetFacing","SetInventoryItem","SetFrameLevel","SetHitRectInsets","AddDoubleLine","SetSpellByID"} do m[n]=function() end end
   function m:SetTexture(t) self.texture=t end
   function m:GetFrameLevel() return 1 end
+  function m:NumLines() return 0 end
   function m:SetChecked(b) self.checked=b and true or false end
   function m:GetChecked() return self.checked end
   setmetatable(f,{__index=m}) FRAMES[#FRAMES+1]=f return f
@@ -82,8 +83,10 @@ function PanelTemplates_SetTab(f,i) f.selectedTab=i end
 -- items: ITEMS[id]={name,loc,min,quality,lines,stats}
 ITEMS={} LOADED={} SAMPLE={}
 C_Item={}
-function C_Item.GetItemInfoInstant(x) local id=tonumber(x) or tonumber(x:match("item:(%d+)")) local i=ITEMS[id] return id,"","",i.loc,1 end
-function C_Item.GetItemInfo(id) local i=ITEMS[id] if i.late and not LOADED[id] then return end return i.name,nil,i.quality or 2,20,i.min,nil,nil,1,i.loc,1,i.sell or 0 end
+-- item class and subclass: weapons (class 2) default to a two-handed axe (1), armor (4) to mail (3), shields 6
+function C_Item.GetItemInfoInstant(x) local id=tonumber(x) or tonumber(x:match("item:(%d+)")) local i=ITEMS[id]
+  local cls=i.cls or (i.loc:find("WEAPON") and 2 or 4) return id,"","",i.loc,1,cls,i.sub or (cls==2 and 1 or i.loc=="INVTYPE_SHIELD" and 6 or 3) end
+function C_Item.GetItemInfo(id) local i=ITEMS[id] if not i then return end if i.late and not LOADED[id] then return end return i.name,nil,i.quality or 2,20,i.min,nil,nil,1,i.loc,1,i.sell or 0 end
 function C_Item.RequestLoadItemDataByID(id) LOADED[id]=true end
 function C_Item.GetItemStats(l) return ITEMS[tonumber(l:match("item:(%d+)"))].stats end
 function C_Item.GetItemSubClassInfo(_,s) return ({"Cloth","Leather","Mail","Plate"})[s] end
@@ -91,10 +94,16 @@ C_TooltipInfo={}
 local function tip(id) local r={{leftText=ITEMS[id].name}} for _,l in ipairs(ITEMS[id].lines or {"x"}) do r[#r+1]={leftText=l} end return {lines=r} end
 function C_TooltipInfo.GetHyperlink(l) return tip(tonumber(l:match("item:(%d+)"))) end
 function C_TooltipInfo.GetItemKey(id) return tip(id) end
+SPEED="Speed" function C_TooltipInfo.GetInventoryItem(_,slot) return {lines={{leftText="x",rightText=slot==16 and "Speed 3.60" or nil}}} end
+KNOWN={} function IsPlayerSpell(id) return KNOWN[id]==true end
 AH={list={},page=500,loaded=0,log={},ready=true}
 C_AuctionHouse={}
 function C_AuctionHouse.IsThrottledMessageSystemReady() return AH.ready end
 function C_AuctionHouse.SendBrowseQuery(q) AH.q=q AH.log[#AH.log+1]="send" AH.loaded=0 AH.pend="AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" end
+-- a price check: one result per material on sale (MATAH[itemID] = its lowest price)
+MATAH={} function C_AuctionHouse.SearchForItemKeys(keys) AH.keys=keys AH.log[#AH.log+1]="keys" AH.loaded=0 AH.list={}
+  for _,k in ipairs(keys) do if MATAH[k.itemID] then AH.list[#AH.list+1]={itemKey=k,minPrice=MATAH[k.itemID],totalQuantity=5} end end
+  AH.pend="AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" end
 function C_AuctionHouse.RequestMoreBrowseResults() AH.log[#AH.log+1]="more" AH.pend="AUCTION_HOUSE_BROWSE_RESULTS_ADDED" end
 function C_AuctionHouse.HasFullBrowseResults() return AH.loaded>=#AH.list end
 function C_AuctionHouse.GetBrowseResults() local r={} for i=1,AH.loaded do r[i]=AH.list[i] end return r end

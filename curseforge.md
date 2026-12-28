@@ -28,6 +28,11 @@ Open the auction house and click the **Squire** tab. You see your character and 
 - **Choose the level range.** By default it searches from 10 levels below yours up to your level. Change both ends with the + and − buttons (shift-click for 5 levels). Go above your level to find gear to grow into; those items are marked with the level they need.
 - **Stat weights for your spec.** Pick your spec with one click. The preset weights come from WoW Forever simulations and guides, not from Classic. Every weight can be edited on the Stat weights page, and upgrades re-rank right away without a new search.
 - **Sensible prices.** Shows items that cost at most their vendor price plus an amount you choose (50 silver by default), or tick "No limit". With **Auctionator** or **TradeSkillMaster** installed, it can use an item's disenchant value instead.
+- **Enchants.** A second view lists your gear that has no enchant and the best enchant for each piece, by
+  your spec's stat weights, within the most you want to spend on materials. Prices come from Auctionator or
+  TradeSkillMaster, or press **Check prices** to look every material up on the auction house in one go. Click
+  an item to see all its enchants; the ones your character knows are marked. Anyone who knows an enchant can
+  put it on, so all of them are listed.
 - **Sort by gain or by value**: the biggest upgrade, or the most upgrade for each gold spent.
 - **Minimum gain** setting to hide tiny upgrades, and an option to include white items.
 - Plays well with Auctionator's and TradeSkillMaster's auction house tabs.

@@ -8,4 +8,6 @@
 
 Core.lua
 Scan.lua
+EnchantData.lua
+Enchants.lua
 UI.lua

@@ -12,7 +12,7 @@ for with_lib in (True, False):
     lua.execute((here / "wow_data.lua").read_text(encoding="utf-8"))
     lua.execute((here / "env.lua").read_text(encoding="utf-8"))
     lua.execute("S = {}")
-    for name in ("Core", "Scan", "UI"):  # same order as auctionSquire.toc
+    for name in ("Core", "Scan", "EnchantData", "Enchants", "UI"):  # same order as auctionSquire.toc
         lua.globals().SRC = (addon / f"{name}.lua").read_text(encoding="utf-8")
         lua.execute(f"assert(loadstring(SRC, '{name}.lua'))('auctionSquire', S)")
     lua.execute((here / "test.lua").read_text(encoding="utf-8"))

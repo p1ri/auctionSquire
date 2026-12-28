@@ -589,6 +589,7 @@ function S.Load()
     db.band = db.band or 10 -- levels below yours
     db.above = db.above or 0 -- levels above yours
     if db.aboveVendor == nil then db.aboveVendor = 5000 end -- copper on top of the base price, false = no limit
+    if db.enchantMax == nil then db.enchantMax = 100000 end -- an enchant's materials may cost this much (copper), false = any
     if db.disenchant == nil then db.disenchant = false end -- base price may be the disenchant value
     db.minGain = db.minGain or 5
     db.sort = db.sort or "gain"

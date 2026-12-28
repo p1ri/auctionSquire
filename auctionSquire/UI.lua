@@ -6,9 +6,11 @@ local ADDON, S = ...
 local LEFT_W = 370 -- the paper doll pane; the upgrade list takes the rest of the auction house's width
 local TITLE_H = 22 -- the auction house's title bar (its name, close button): our panel's background starts below it
 local ROWS, ROW_H = 9, 38
-local TABS = { "Upgrades", "Stat weights", "Settings" }
+local TABS = { "Upgrades", "Enchants", "Stat weights", "Settings" }
+local ENCHANTS, WEIGHTS, SETTINGS = 2, 3, 4 -- view numbers
 local win, ahTab, model, rows, dollSlots, specButtons, pages, pageBoxes = nil, nil, nil, {}, {}, {}, {}, {}
 local selected, offset, tab = nil, 0, 1
+local enchSlot, enchOffset, enchRows = nil, 0, {} -- Enchants view: the inventory slot listed (nil = best per item)
 
 -- The character window's slots: two columns, weapons below. Shirt and tabard are shown but never searched.
 local DOLL_LEFT = { "HeadSlot", "NeckSlot", "ShoulderSlot", "BackSlot", "ChestSlot", "ShirtSlot", "TabardSlot", "WristSlot" }
@@ -474,7 +476,7 @@ local function buildWeights(page)
         label(page, stat[2], "GameFontHighlight"):SetPoint("TOPLEFT", x, y - 4)
         local box = numberBox(page, 50, function() return S.Weights()[key] or 0 end, function(v) S.Weights()[key] = v end)
         box:SetPoint("TOPLEFT", x + 150, y)
-        pageBoxes[2][#pageBoxes[2] + 1] = box
+        pageBoxes[WEIGHTS][#pageBoxes[WEIGHTS] + 1] = box
     end
 end
 
@@ -490,7 +492,7 @@ local function buildSettings(page)
     end
     local function box(text, control, help)
         control.Load()
-        pageBoxes[3][#pageBoxes[3] + 1] = control
+        pageBoxes[SETTINGS][#pageBoxes[SETTINGS] + 1] = control
         setting(text, control, help)
     end
     box("Minimum gain %", numberBox(page, 34, function() return S.db.minGain end, function(v) S.db.minGain = math.max(0, v) end),
@@ -501,6 +503,124 @@ local function buildSettings(page)
     whites:SetScript("OnClick", function(self) S.db.whites = self:GetChecked() and true or false end)
     setting("White items", whites, "Also searches common (white) items. They are left out unless this is on, since they are "
         .. "rarely upgrades after the first levels.")
+end
+
+---------------------------------------------------------------------------
+-- Enchants
+---------------------------------------------------------------------------
+local function costText(option)
+    if option.cost then return GetMoneyString(option.cost) end
+    return ("%d price%s unknown"):format(option.missing, option.missing == 1 and "" or "s")
+end
+
+local function paintEnchantRow(row, option)
+    row.option = option
+    row:SetShown(option ~= nil)
+    if not option then return end
+    local enchant = option.enchant
+    row.icon:SetTexture(GetInventoryItemTexture("player", option.gear.id))
+    row.name:SetText(enchant.name .. (enchant.special and " *" or "") .. (option.known and "  |cff40ff40(you know it)|r" or ""))
+    row.slot:SetText(option.gear.slot.label .. ": " .. S.EnchantText(enchant))
+    row.gain:SetText(option.gain > 0 and (option.percent and ("+%.0f%%"):format(option.percent) or ("+%.1f"):format(option.gain)) or "")
+    row.price:SetText(costText(option))
+end
+
+local function buildEnchantRow(page, i)
+    local row = CreateFrame("Button", nil, page)
+    row:SetHeight(ROW_H - 2)
+    row:SetPoint("TOPLEFT", 8, -58 - (i - 1) * ROW_H)
+    row:SetPoint("RIGHT", -8, 0)
+    if i % 2 == 0 then
+        local stripe = row:CreateTexture(nil, "BACKGROUND")
+        stripe:SetAllPoints()
+        stripe:SetColorTexture(1, 1, 1, 0.04)
+    end
+    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(30, 30)
+    row.icon:SetPoint("LEFT", 3, 0)
+    row.name = label(row, "", "GameFontHighlight")
+    row.name:SetPoint("TOPLEFT", 40, -4)
+    row.name:SetPoint("RIGHT", -160, 0)
+    row.name:SetWordWrap(false)
+    row.slot = label(row, "", "GameFontNormalSmall")
+    row.slot:SetPoint("BOTTOMLEFT", 40, 5)
+    row.slot:SetWordWrap(false)
+    row.gain = label(row, "", "GameFontGreenSmall")
+    row.gain:SetPoint("LEFT", row.slot, "RIGHT", 6, 0)
+    row.price = label(row)
+    row.price:SetPoint("RIGHT", -6, 0)
+    row.price:SetJustifyH("RIGHT")
+    row:SetScript("OnEnter", function()
+        local option = row.option
+        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+        GameTooltip:SetSpellByID(option.enchant.spell) -- the recipe's own tooltip, when the game knows the spell
+        if (GameTooltip:NumLines() or 0) == 0 then GameTooltip:SetText(option.enchant.name, 1, 1, 1) end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("Materials:", 1, 0.82, 0)
+        for _, mat in ipairs(option.enchant.mats) do
+            local name = C_Item.GetItemInfo(mat[1]) or ("item " .. mat[1])
+            local price, source = S.MaterialPrice(mat[1])
+            GameTooltip:AddDoubleLine(mat[2] .. " x " .. name,
+                price and (GetMoneyString(price * mat[2]) .. " (" .. source .. ")") or "no price", 1, 1, 1, 1, 1, 1)
+        end
+        GameTooltip:AddDoubleLine("Total", costText(option), 1, 0.82, 0, 1, 1, 1)
+        GameTooltip:AddLine(option.known and "Your character knows this enchant." or "Ask an enchanter who knows it.",
+            0.5, 0.8, 1, true)
+        if option.enchant.special then GameTooltip:AddLine("* Has an effect that is not part of the score.", 1, 0.8, 0, true) end
+        if not enchSlot then GameTooltip:AddLine("Click to list every enchant for this item.", 0.5, 0.8, 1, true) end
+        GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    row:SetScript("OnClick", function()
+        local link = GetInventoryItemLink("player", row.option.gear.id)
+        if link and IsModifiedClick() and HandleModifiedItemClick(link) then return end
+        enchSlot, enchOffset = row.option.gear.id, 0
+        S.Refresh()
+    end)
+    enchRows[i] = row
+end
+
+local function buildEnchants(page)
+    art(page, "BACKGROUND", "UI-Character-Info-Stat-BG"):SetAllPoints()
+    page:EnableMouseWheel(true)
+    page:SetScript("OnMouseWheel", function(_, delta) enchOffset = enchOffset - delta * 3 S.Refresh() end)
+    win.enchTitle = label(page, "", "GameFontNormal")
+    win.enchTitle:SetPoint("TOPLEFT", 12, -12)
+    win.enchAll = button(page, "All items", 80, function() enchSlot, enchOffset = nil, 0 S.Refresh() end)
+    win.enchAll:SetHeight(20)
+    win.enchAll:SetPoint("LEFT", win.enchTitle, "RIGHT", 10, 0)
+    win.enchMoney = moneyInput(page, function() return S.db.enchantMax end, function(v) S.db.enchantMax = v end,
+        { "Max cost", "Shows enchants whose materials cost at most this much in all. Tick No limit to show them at any "
+        .. "price. Prices come from Check prices, then Auctionator or TradeSkillMaster." })
+    win.enchMoney:SetPoint("TOPRIGHT", -10, -12)
+    label(win.enchMoney, "Max cost of materials:", "GameFontNormalSmall"):SetPoint("BOTTOMLEFT", win.enchMoney, "TOPLEFT", 6, 1)
+    win.enchMoney.Load()
+    local hint = label(page, "Your worn gear without an enchant, and the enchants your spec values most for it. "
+        .. "Cost is the materials; anyone who knows the enchant can put it on.", "GameFontDisableSmall")
+    hint:SetPoint("TOPLEFT", 12, -36)
+    hint:SetPoint("RIGHT", win.enchMoney, "LEFT", -12, 0)
+    for i = 1, ROWS do buildEnchantRow(page, i) end
+    win.enchEmpty = label(page, "", "GameFontDisable")
+    win.enchEmpty:SetPoint("TOPLEFT", 14, -70)
+    win.enchEmpty:SetPoint("RIGHT", -14, 0)
+    win.enchMore = label(page, "", "GameFontDisableSmall")
+    win.enchMore:SetPoint("BOTTOMRIGHT", -10, 6)
+end
+
+local function paintEnchants()
+    if not win.enchMoney.HasFocus() then win.enchMoney.Load() end
+    local scanning = S.IsScanning()
+    local list = scanning and {} or S.EnchantOptions(enchSlot)
+    local name = enchSlot and S.SLOT[S.worn and S.worn[enchSlot] and S.LOC_SLOT[S.worn[enchSlot].loc or ""] or ""]
+    win.enchTitle:SetText(enchSlot and ((name and name.label or "Item") .. " enchants") or "Best enchant per item")
+    win.enchAll:SetShown(enchSlot ~= nil)
+    enchOffset = math.max(0, math.min(enchOffset, #list - ROWS))
+    for i = 1, ROWS do paintEnchantRow(enchRows[i], list[i + enchOffset]) end
+    win.enchEmpty:SetShown(#list == 0 and not scanning)
+    win.enchEmpty:SetText(#S.UnenchantedGear() == 0 and "Every item that can have an enchant has one."
+        or "No enchant within your max cost that your spec values. Raise the max cost, or Check prices if materials have no price.")
+    win.enchMore:SetText(#list > ROWS and ("%d-%d of %d, scroll for more"):format(enchOffset + 1, enchOffset + ROWS, #list) or "")
 end
 
 ---------------------------------------------------------------------------
@@ -524,8 +644,10 @@ function S.Refresh()
     win.highMinus:SetEnabled(high > low)
     win.highPlus:SetEnabled(high < S.MAX_LEVEL)
     win.range:SetText(table.concat(names, ", "))
-    win.status:SetText(S.status or "Right-click a slot to search it, or search every slot at once.")
-    win.scan:SetText(S.IsScanning() and "Stop" or selected and ("Scan " .. S.SLOT[selected].label) or "Scan all slots")
+    win.status:SetText(S.status or (tab == ENCHANTS and "Check prices looks up every material on the auction house."
+        or "Right-click a slot to search it, or search every slot at once."))
+    win.scan:SetText(S.IsScanning() and "Stop" or tab == ENCHANTS and "Check prices"
+        or selected and ("Scan " .. S.SLOT[selected].label) or "Scan all slots")
     win.sort:SetText(S.db.sort == "value" and "Sort: value" or "Sort: gain")
     win.de:SetText(S.db.disenchant and "Disenchant: on" or "Disenchant: off")
     win.de:SetEnabled(S.DisenchantSource() ~= nil)
@@ -535,6 +657,7 @@ function S.Refresh()
     for _, box in ipairs(pageBoxes[tab] or {}) do if not box:HasFocus() then box.Load() end end
     win.money:SetShown(tab == 1)
     if tab == 1 and not win.money.HasFocus() then win.money.Load() end
+    if tab == ENCHANTS then return paintEnchants() end
     if tab ~= 1 then return end
 
     local scanning = S.IsScanning()
@@ -639,17 +762,20 @@ local function build()
         pages[i], pageBoxes[i] = page, {}
     end
     buildList(pages[1], buildDoll(pages[1]))
-    buildWeights(pages[2])
-    buildSettings(pages[3])
+    buildEnchants(pages[ENCHANTS])
+    buildWeights(pages[WEIGHTS])
+    buildSettings(pages[SETTINGS])
 
     -- Bottom bar: the scan button and status on the left, the three views on the right. The views are buttons, not
     -- tabs under the frame, since the auction house's own tabs hang there.
     win.scan = button(win, "", 140, function()
-        if S.IsScanning() then S.StopScan() else S.StartScan(selected) end
+        if S.IsScanning() then S.StopScan()
+        elseif tab == ENCHANTS then S.CheckMaterialPrices()
+        else S.StartScan(selected) end
     end)
     win.scan:SetPoint("BOTTOMLEFT", 4, 3)
     win.views = {}
-    local widths = { 84, 100, 76 }
+    local widths = { 84, 76, 100, 76 }
     for i = #TABS, 1, -1 do
         local b = button(win, TABS[i], widths[i], function()
             tab = i
