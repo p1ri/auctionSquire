@@ -4,6 +4,7 @@
 ## Version: 0.1.0
 ## SavedVariablesPerCharacter: AuctionSquireDB
 ## OptionalDeps: Auctionator, TradeSkillMaster
+## X-Curse-Project-ID: 1912967
 
 Core.lua
 Scan.lua
